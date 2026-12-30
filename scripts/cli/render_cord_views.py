@@ -51,20 +51,22 @@ VIEWS: dict[str, str] = {
 # ================================================================
 # 2. Section: Inputs
 # ================================================================
-MOUSE: str = "EESpaddle_2mm_1"
+MOUSE: str = "EESpaddle_17mm_3"
 PIPELINE_ID: int = 2
 STEP_ID: int = 7
 TISSUE_TYPE: TissueType = TissueType.SPINAL_CORD
 
-FMT: Literal["png", "svg"] = "png"
-VIEW_THRESHOLD: float = 10  # voxels at or below this are background
-OUTPUT_ROOT: Path = Path("data/cord_views")
-# Any matplotlib colormap name per view mode, e.g. "magma", "viridis", "gray_r".
+FMT: Literal["png", "svg"] = "svg"
+VIEW_THRESHOLD: float = 50
+OUTPUT_ROOT: Path = Path("out/cord_views/transparent")
 CMAPS: dict[str, str] = {
-    "mean": "gray",
-    "view": "hot",
+    "mean": "BuPu",
+    "view": "gray",
     "cumsum": "gray",
 }
+NORMALISE_PERCENTILES: tuple[float, float] | None = (1.0, 99.5)
+# Background pixels and the figure canvas are see-through (png/svg keep alpha).
+TRANSPARENT_BACKGROUND: bool = False
 
 
 # ================================================================
@@ -81,7 +83,7 @@ def main() -> None:
         fig = _render(volume, resolution, axis)
         name = f"cord_views_{MOUSE}_p{PIPELINE_ID}_s{STEP_ID}_axis{axis}.{FMT}"
         out = OUTPUT_ROOT / name
-        fig.savefig(out, dpi=150)
+        fig.savefig(out, dpi=150, transparent=TRANSPARENT_BACKGROUND)
         plt.close(fig)
         print(f"saved {out}")
 
@@ -106,7 +108,12 @@ def _render(volume: NDArray, resolution: tuple[float, ...], axis: int) -> Figure
     )
     panels = row[0]
     for panel, (key, label) in zip(panels, VIEWS.items()):
-        _plot_projection(panel, projections[key](), axis, resolution, CMAPS[key])
+        raw = projections[key]()
+        image = raw if key == "cumsum" else _normalise(raw)
+        if TRANSPARENT_BACKGROUND:
+            # Mask from the raw image: low-clipped foreground also reaches 0.
+            image = np.where(raw > 0, image, np.nan)
+        _plot_projection(panel, image, axis, resolution, CMAPS[key])
         panel.set_title(f"axis {axis}: {label}", fontsize=9)
     _plot_pca(panels[-1], volume, axis)
 
@@ -117,14 +124,30 @@ def _render(volume: NDArray, resolution: tuple[float, ...], axis: int) -> Figure
     return fig
 
 
+def _normalise(image: NDArray) -> NDArray:
+    """Stretch NORMALISE_PERCENTILES of the foreground to 0..1, clipping outside."""
+    foreground = image[image > 0]
+    if NORMALISE_PERCENTILES is None or foreground.size == 0:
+        return image
+    lo, hi = np.percentile(foreground, NORMALISE_PERCENTILES)
+    if hi <= lo:
+        return image
+    # Background stays 0 so it doesn't turn grey after the low clip.
+    return np.where(image > 0, np.clip((image - lo) / (hi - lo), 0.0, 1.0), 0.0)
+
+
 def _plot_projection(
     ax: Axes, image: NDArray, axis: int, resolution: tuple[float, ...], cmap: str
 ) -> None:
     rows_axis, cols_axis = (a for a in AXES if a != axis)
     h, w = image.shape
+    # Fixed range: normalised mean/view and the cumsum depth all live in 0..1.
+    vmin, vmax = (0.0, 1.0) if NORMALISE_PERCENTILES is not None else (None, None)
     ax.imshow(
         image,
         cmap=cmap,
+        vmin=vmin,
+        vmax=vmax,
         extent=(0, w * resolution[cols_axis], h * resolution[rows_axis], 0),
         aspect="equal",
         interpolation="nearest",
