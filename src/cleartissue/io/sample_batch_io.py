@@ -3,13 +3,15 @@
 # ================================================================
 import numpy as np
 
+from typing import cast
 from pathlib import Path
 from pypeline import ActorIORegistry
 
 from .external import read_json
 from .utils import read_json_generic
-from .clear_volume_io import read_hdf5
-from ..actors import SampleBatch, Atlas, ClearPoints
+from .atlas_io import write_hdf5_atlas
+from .clear_data_io import read_hdf5, write_hdf5
+from ..actors import SampleBatch, Atlas, ClearPoints, ClearVolume
 
 
 # ================================================================
@@ -22,9 +24,9 @@ def read_sample_batch(path: Path) -> SampleBatch:
     metadata_path = folder / "metadata.json"
     metadata = read_json(metadata_path)
 
-    tissue = read_hdf5(path)
+    tissue = cast(ClearVolume, read_hdf5(path))
 
-    # 2. Get's the cells
+    # 2. Get the cells
     cells_path = folder / "sc_sample_cells.json"
     cells = ClearPoints(
         data=np.asarray(read_json_generic(cells_path, list)),
@@ -38,5 +40,17 @@ def read_sample_batch(path: Path) -> SampleBatch:
 
     return SampleBatch(tissue, cells, atlas)
 
+def write_sample_batch(data: SampleBatch, path: Path) -> None:
+    folder = path.parent
 
-ActorIORegistry.add("SampleBatch", readers={".hdf5": read_sample_batch}, writers={})
+    tissue_path = folder / "sc_sample_tissue.hdf5"
+    write_hdf5(data.tissue, tissue_path)
+
+    cells_path = folder / "sc_sample_cells.hdf5"
+    write_hdf5(data.cells, cells_path)
+
+    atlas_path = folder / "allen_cord_20um.hdf5"
+    write_hdf5_atlas(data.atlas, atlas_path)
+
+
+ActorIORegistry.add("SampleBatch", readers={".hdf5": read_sample_batch}, writers={".hdf5": write_sample_batch})

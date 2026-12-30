@@ -1,0 +1,29 @@
+# ================================================================
+# 0. Section: SETTINGS
+# ================================================================
+global:
+  pipeline_name: full_run_GT01
+  check_scope: true
+
+input:
+  load_as: {".hdf5": "SampleBatch"}
+  sources:
+    - path: data/GT01
+
+
+# ================================================================
+# 1. Section: PIPELINE
+# ================================================================
+steps:
+  - name: regularize
+
+
+# ================================================================
+# 2. Section: OUTPUT
+# ================================================================
+output:
+  out_dir: data/full_run
+  fmts: {".hdf5": "SampleBatch"}
+  save_all_intermediates: false
+  save_points:
+    - after: regularize
