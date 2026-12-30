@@ -25,8 +25,8 @@ def register_sample_to_atlas(
     warp_registrator: Registrator,
     max_retries: int
 ) -> tuple[ClearVolume, ClearVolume]:
-    registered_tissue = np.zeros_like(atlas.data)
-    registered_cells = np.zeros_like(atlas.data, dtype=np.float32)
+    registered_tissue = np.zeros_like(atlas.tissue_template)
+    registered_cells = np.zeros_like(atlas.tissue_template, dtype=np.float32)
 
     previous_affine_parameters = None
     previous_affine_fixed_parameters = None
@@ -46,12 +46,7 @@ def register_sample_to_atlas(
         # 6.2. Extract those slices from the atlas and tissue
         atlas_slice = atlas.data[atlas_idx, :, :]
         tissue_slice = tissue.data[i, :, :]
-
-        # TEMPORARY
-        try:
-            cell_slice = cells.data[i, :, :]
-        except IndexError:
-            cell_slice = tissue_slice.copy()
+        cell_slice = cells.data[i, :, :]
 
         # 6.4 Register the template slice to the sample slice
         affine_result = affine_registrator.register(atlas_slice, tissue_slice)

@@ -6,7 +6,7 @@ authors = [
     {name = "GuilhermeCF",email = "guilherme.henriquesdacostaferreira@epfl.ch"}
 ]
 readme = "README.md"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.14,<3.15"
 dependencies = [
     "numpy (>=2.4.3,<3.0.0)",
     "plotly (>=6.6.0,<7.0.0)",
@@ -25,6 +25,8 @@ dependencies = [
     "ruamel-yaml (>=0.19.1,<0.20.0)",
     "h5py (>=3.16.0,<4.0.0)",
     "trimesh (>=4.12.2,<5.0.0)",
+    "openpyxl (>=3.1.5,<4.0.0)",
+    "nrstyle @ git+https://github.com/GuilhermeCosta-Ferreira/NR-Style.git",
 ]
 
 [tool.poetry]
@@ -42,7 +44,8 @@ dev = [
     "coverage (>=7.14.0,<8.0.0)",
     "marimo (>=0.23.6,<0.24.0)",
     "pytest (>=9.0.3,<10.0.0)",
-    "pytest-cov (>=7.1.0,<8.0.0)"
+    "pytest-cov (>=7.1.0,<8.0.0)",
+    "pyright (>=1.1.414,<2.0.0)"
 ]
 
 [tool.pytest.ini_options]
