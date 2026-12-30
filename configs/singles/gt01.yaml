@@ -22,8 +22,10 @@ steps:
 # 2. Section: OUTPUT
 # ================================================================
 output:
-  out_dir: data/full_run
+  out_dir: data/GT01/pipeline
   fmts: {".hdf5": "SampleBatch"}
   save_all_intermediates: false
+  report: false
   save_points:
     - after: regularize
+      subdir: regularize

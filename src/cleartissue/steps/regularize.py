@@ -67,7 +67,7 @@ class Regularize(Step[SampleBatch, SampleBatch]):
                 f"Tissue unit {data.tissue.unit} does not match cells unit {data.cells.unit}"
             )
 
-        if data.cells is not ClearPoints:
+        if type(data.cells) is not ClearPoints:
             raise TypeError("This step needs to be applied before any conversion of points")
 
     def validate_output(self, output: SampleBatch) -> None: ...

@@ -28,6 +28,7 @@ dependencies = [
     "openpyxl (>=3.1.5,<4.0.0)",
     "nrstyle @ git+https://github.com/GuilhermeCosta-Ferreira/NR-Style.git",
     "pypeline @ git+https://github.com/GuilhermeCosta-Ferreira/pypeline.git",
+    "pyqt6 (>=6.12.2,<7.0.0)",
 ]
 
 [tool.poetry]
