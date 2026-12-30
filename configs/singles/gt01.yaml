@@ -19,6 +19,9 @@ steps:
   - name: orient
   - name: stretch
   - name: clean_debris
+  - name: trim_tips
+    start_slice: 34
+    end_slice: 815
 
 # ================================================================
 # 2. Section: OUTPUT
