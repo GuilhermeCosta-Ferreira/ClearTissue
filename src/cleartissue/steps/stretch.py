@@ -8,7 +8,8 @@ from pypeline import Step, StepRegistry
 from scipy.ndimage import map_coordinates
 from dataclasses import dataclass, replace
 
-from ..actors import SampleBatch, ClearVolume
+from ..actors import SampleBatch
+from .utils import require_cell_volume
 
 
 # ================================================================
@@ -38,8 +39,7 @@ class Stretch(Step[SampleBatch, SampleBatch]):
             raise ValueError(
                 f"smooth_window_size must be odd, got {self.smooth_window_size}"
             )
-        if not isinstance(data.cells, ClearVolume):
-            raise TypeError("Cells must be a volume: run regularize first")
+        require_cell_volume(data)
         if not np.any(data.tissue.data > 0):
             raise ValueError("Tissue is empty: there is no centerline to follow")
 

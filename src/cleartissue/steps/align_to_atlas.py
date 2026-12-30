@@ -9,10 +9,11 @@ from scipy.signal import find_peaks
 from matplotlib.widgets import Slider
 from pypeline import Step, StepRegistry
 from cleartissue.types import Direction
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from numpy.lib.stride_tricks import sliding_window_view
 
-from ..actors import SampleBatch, ClearVolume
+from ..actors import SampleBatch
+from .utils import require_cell_volume
 
 
 # ================================================================
@@ -22,7 +23,7 @@ from ..actors import SampleBatch, ClearVolume
 @dataclass
 class AlignToAtlas(Step[SampleBatch, SampleBatch]):
     direction: Direction = "horizontal"
-    stretch_range: tuple[float, float] = (1.0, 1.0)
+    stretch_range: list[float] = field(default_factory=lambda: [1.0, 1.0])
     stretch_step: float = 0.01
     plot: bool = False
 
@@ -63,13 +64,7 @@ class AlignToAtlas(Step[SampleBatch, SampleBatch]):
         )
 
     def validate_input(self, data: SampleBatch) -> None:
-        if not isinstance(data.cells, ClearVolume):
-            raise TypeError("Cells must be a volume: run regularize first")
-        if data.tissue.shape != data.cells.shape:
-            raise ValueError(
-                f"Tissue shape {data.tissue.shape} does not match cells shape "
-                f"{data.cells.shape}"
-            )
+        require_cell_volume(data)
         if round(data.tissue.shape[0] * self.stretch_range[0]) > data.atlas.shape[0]:
             raise ValueError(
                 "Tissue is longer than the atlas even at the lowest stretch"

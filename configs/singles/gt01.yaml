@@ -39,6 +39,7 @@ steps:
   - name: trim_empty
 
   - name: align_to_atlas
+    stretch_range: [0.85, 1.15]
     plot: true
 
   - name: register_to_atlas

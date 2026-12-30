@@ -1,0 +1,63 @@
+# ================================================================
+# 0. Section: SETTINGS
+# ================================================================
+# Picks up GT01 from the saved trim_empty step and runs the atlas steps only
+global:
+  pipeline_name: register_GT01
+  check_scope: true
+
+input:
+  load_as: {".hdf5": "SampleBatch"}
+  sources:
+    - path: data/GT01/pipeline/trim_empty/sc_sample_tissue.hdf5
+
+
+# ================================================================
+# 1. Section: PIPELINE
+# ================================================================
+steps:
+  - name: align_to_atlas
+    stretch_range: [0.85, 1.15]
+    plot: true
+
+  - name: register_to_atlas
+    max_retries: 5
+    atlas_affine_registrator_params:
+      MetricConfig:
+        name: MI
+        histogram_bins: 50
+      OptimizerConfig:
+        convergence_minimum_value: 1.0e-12
+        convergence_window_size: 50
+        gradient_convergence_tolerance: 1.0e-12
+        estimate_learning_rate: 1
+      InterpolationConfig:
+        resampling: nearest
+    atlas_warp_registrator_params:
+      MetricConfig:
+        name: MI
+        histogram_bins: 50
+      OptimizerConfig:
+        convergence_minimum_value: 1.0e-13
+        convergence_window_size: 75
+        gradient_convergence_tolerance: 1.0e-12
+        maximum_number_corrections: 75
+        estimate_learning_rate: 1
+      InterpolationConfig:
+        registration: linear
+      MultipleResolutionConfig:
+        enabled: true
+
+# ================================================================
+# 2. Section: OUTPUT
+# ================================================================
+output:
+  out_dir: data/GT01/pipeline
+  fmts: {".hdf5": "SampleBatch"}
+  save_all_intermediates: false
+  report: false
+  save_points:
+    - after: align_to_atlas
+      subdir: align_to_atlas
+    - after: register_to_atlas
+      subdir: register_to_atlas

@@ -7,7 +7,8 @@ from pypeline import Step, StepRegistry
 from dataclasses import dataclass, replace
 
 from ..constants import AXIS_GROUP
-from ..actors import SampleBatch, ClearData, ClearVolume
+from ..actors import SampleBatch, ClearData
+from .utils import require_cell_volume
 
 
 # ================================================================
@@ -25,8 +26,7 @@ class Orient(Step[SampleBatch, SampleBatch]):
         )
 
     def validate_input(self, data: SampleBatch) -> None:
-        if not isinstance(data.cells, ClearVolume):
-            raise TypeError("Cells must be a volume: run regularize first")
+        require_cell_volume(data)
 
     def validate_output(self, output: SampleBatch) -> None: ...
 

@@ -10,13 +10,9 @@ from numpy.typing import NDArray
 from pypeline import Step, StepRegistry
 from dataclasses import dataclass, replace
 
-from ..actors import SampleBatch, ClearVolume
-from ..registration import (
-    Registrator,
-    RegistrationConfig,
-    RigidRegistration,
-    RegistratorResampler,
-)
+from ..actors import SampleBatch
+from ..registration import Registrator, RegistrationConfig, RigidRegistration
+from .utils import require_cell_volume, registrator
 
 
 # ================================================================
@@ -39,12 +35,14 @@ class Untwist(Step[SampleBatch, SampleBatch]):
         # 2. Registers the tissue, then replays the same rotations on the cells
         tissue, transforms = untwist(
             data.tissue.data,
-            rigid(tissue_config),
+            registrator(RigidRegistration(), tissue_config),
             self.window_size,
             self.gap_size,
             self.slices_to_skip,
         )
-        cells = replay(data.cells.data, rigid(cell_config), transforms)
+        cells = replay(
+            data.cells.data, registrator(RigidRegistration(), cell_config), transforms
+        )
         return replace(
             data,
             tissue=replace(data.tissue, data=tissue),
@@ -52,13 +50,7 @@ class Untwist(Step[SampleBatch, SampleBatch]):
         )
 
     def validate_input(self, data: SampleBatch) -> None:
-        if not isinstance(data.cells, ClearVolume):
-            raise TypeError("Cells must be a volume: run regularize first")
-        if data.tissue.shape != data.cells.shape:
-            raise ValueError(
-                f"Tissue shape {data.tissue.shape} does not match cells shape "
-                f"{data.cells.shape}"
-            )
+        require_cell_volume(data)
 
     def validate_output(self, output: SampleBatch) -> None: ...
 
@@ -110,9 +102,3 @@ def reference(untwisted: NDArray, sl: int, window: int, gap: int) -> NDArray | N
     refs = untwisted[max(0, end - window) : end]
     refs = refs[refs.sum(axis=(1, 2)) > 10]
     return refs.mean(axis=0) if len(refs) else None
-
-
-def rigid(config: RegistrationConfig) -> Registrator:
-    return Registrator(
-        strategy=RigidRegistration(), resampler=RegistratorResampler(), config=config
-    )

@@ -4,7 +4,8 @@
 from pypeline import Step, StepRegistry
 from dataclasses import dataclass, replace
 
-from ..actors import SampleBatch, ClearVolume
+from ..actors import SampleBatch
+from .utils import require_cell_volume
 
 
 # ================================================================
@@ -26,8 +27,7 @@ class TrimTips(Step[SampleBatch, SampleBatch]):
         )
 
     def validate_input(self, data: SampleBatch) -> None:
-        if not isinstance(data.cells, ClearVolume):
-            raise TypeError("Cells must be a volume: run regularize first")
+        require_cell_volume(data)
         n = data.tissue.shape[0]
         if not 0 <= self.start_slice < self.end_slice <= n:
             raise ValueError(

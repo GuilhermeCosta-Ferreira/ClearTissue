@@ -7,7 +7,8 @@ from numpy.typing import NDArray
 from pypeline import Step, StepRegistry
 from dataclasses import dataclass, replace
 
-from ..actors import SampleBatch, ClearVolume
+from ..actors import SampleBatch
+from .utils import require_cell_volume
 
 
 # ================================================================
@@ -26,13 +27,7 @@ class TrimEmpty(Step[SampleBatch, SampleBatch]):
         )
 
     def validate_input(self, data: SampleBatch) -> None:
-        if not isinstance(data.cells, ClearVolume):
-            raise TypeError("Cells must be a volume: run regularize first")
-        if data.tissue.shape != data.cells.shape:
-            raise ValueError(
-                f"Tissue shape {data.tissue.shape} does not match cells shape "
-                f"{data.cells.shape}"
-            )
+        require_cell_volume(data)
         if not np.any(data.tissue.data > 0):
             raise ValueError("Tissue is empty: there is nothing to trim to")
 

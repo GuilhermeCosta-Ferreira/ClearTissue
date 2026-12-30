@@ -8,7 +8,7 @@ global:
 input:
   load_as: {".hdf5": "SampleBatch"}
   sources:
-    - path: data/GT01/pipeline/stretch/sc_sample_tissue.hdf5
+    - path: data/GT01/pipeline/untwist/sc_sample_tissue.hdf5
 
 
 # ================================================================

@@ -10,13 +10,10 @@ from scipy.spatial import KDTree
 from pypeline import Step, StepRegistry
 from dataclasses import dataclass, replace
 
-from ..actors import SampleBatch, ClearVolume
-from ..registration import Registrator, RegistrationConfig, RegistratorResampler
-from ..registration.strategies import (
-    AffineRegistration,
-    BSplineRegistration,
-    RegistratorStrategy,
-)
+from ..actors import SampleBatch
+from ..registration import Registrator, RegistrationConfig
+from ..registration.strategies import AffineRegistration, BSplineRegistration
+from .utils import require_cell_volume, registrator, to_image
 
 
 # ================================================================
@@ -31,8 +28,12 @@ class RegisterToAtlas(Step[SampleBatch, SampleBatch]):
 
     def run(self, data: SampleBatch) -> SampleBatch:
         # Fresh registrators per sample, so no setting leaks into the next one
-        affine = registrator(AffineRegistration(), self.atlas_affine_registrator_params)
-        warp = registrator(BSplineRegistration(), self.atlas_warp_registrator_params)
+        affine_config = RegistrationConfig.from_dict(
+            self.atlas_affine_registrator_params
+        )
+        warp_config = RegistrationConfig.from_dict(self.atlas_warp_registrator_params)
+        affine = registrator(AffineRegistration(), affine_config)
+        warp = registrator(BSplineRegistration(), warp_config)
 
         template = data.atlas.tissue_template
         tissue = np.zeros(template.shape, dtype=np.float32)
@@ -52,13 +53,7 @@ class RegisterToAtlas(Step[SampleBatch, SampleBatch]):
         )
 
     def validate_input(self, data: SampleBatch) -> None:
-        if not isinstance(data.cells, ClearVolume):
-            raise TypeError("Cells must be a volume: run regularize first")
-        if data.tissue.shape != data.cells.shape:
-            raise ValueError(
-                f"Tissue shape {data.tissue.shape} does not match cells shape "
-                f"{data.cells.shape}"
-            )
+        require_cell_volume(data)
         if data.tissue.shape[0] != data.atlas.shape[0]:
             raise ValueError(
                 "Tissue and atlas must have the same number of slices: "
@@ -126,15 +121,3 @@ def move_cells(fixed: NDArray, cells: NDArray, transform: sitk.Transform) -> NDA
     inside = distance <= 1
     np.add.at(out.reshape(-1), index[inside], cells[rows, cols][inside])
     return out
-
-
-def to_image(array: NDArray) -> sitk.Image:
-    return sitk.GetImageFromArray(array.astype(np.float32))
-
-
-def registrator(strategy: RegistratorStrategy, params: dict) -> Registrator:
-    return Registrator(
-        strategy=strategy,
-        resampler=RegistratorResampler(),
-        config=RegistrationConfig.from_dict(params),
-    )
