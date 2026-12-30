@@ -35,6 +35,9 @@ steps:
       InterpolationConfig:
         resampling: nearest
 
+  - name: rotate
+  - name: trim_empty
+
 # ================================================================
 # 2. Section: OUTPUT
 # ================================================================
