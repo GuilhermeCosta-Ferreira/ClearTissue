@@ -29,7 +29,7 @@ if __name__ == '__main__':
         tr.CleanDebrisTransformation,
         tr.UntwistSample,
         tr.RotateSample,
-        tr.CylindricalMaskSample,
+        #tr.CylindricalMaskSample,
         tr.EmptySpaceTrimSample,
         tr.InverseSizeMatchedTissueRegistration,
     ])
