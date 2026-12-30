@@ -18,7 +18,7 @@ steps:
   - name: regularize
   - name: orient
   - name: stretch
-
+  - name: clean_debris
 
 # ================================================================
 # 2. Section: OUTPUT
@@ -35,3 +35,5 @@ output:
       subdir: orient
     - after: stretch
       subdir: stretch
+    - after: clean_debris
+      subdir: clean_debris
