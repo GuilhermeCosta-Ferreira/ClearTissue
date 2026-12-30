@@ -33,7 +33,7 @@ class TrimEmpty(Step[SampleBatch, SampleBatch]):
                 f"Tissue shape {data.tissue.shape} does not match cells shape "
                 f"{data.cells.shape}"
             )
-        if not np.any(data.tissue.data != 0):
+        if not np.any(data.tissue.data > 0):
             raise ValueError("Tissue is empty: there is nothing to trim to")
 
     def validate_output(self, output: SampleBatch) -> None: ...
@@ -43,7 +43,7 @@ class TrimEmpty(Step[SampleBatch, SampleBatch]):
 # 1.1 Subsection: Helper Functions
 # ──────────────────────────────────────────────────────
 def bounding_box(volume: NDArray) -> tuple[slice, slice, slice]:
-    mask = volume != 0
+    mask = volume > 0
     box = []
     for axis in range(3):
         # Projecting the mask on one axis is cheaper than listing every voxel
