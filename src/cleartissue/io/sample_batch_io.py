@@ -2,16 +2,19 @@
 # 0. Section: IMPORTS
 # ================================================================
 import numpy as np
+import nibabel as nib
 
 from typing import cast
 from pathlib import Path
+from numpy.typing import NDArray
 from pypeline import ActorIORegistry
 
 from .external import read_json
 from .utils import read_json_generic
 from .atlas_io import write_hdf5_atlas
+from ..constants import WORLD_AXIS, TO_MM
 from .clear_data_io import read_hdf5, write_hdf5
-from ..actors import SampleBatch, Atlas, ClearPoints, ClearVolume
+from ..actors import SampleBatch, Atlas, ClearData, ClearPoints, ClearVolume
 
 
 # ================================================================
@@ -40,6 +43,7 @@ def read_sample_batch(path: Path) -> SampleBatch:
 
     return SampleBatch(tissue, cells, atlas)
 
+
 def write_sample_batch(data: SampleBatch, path: Path) -> None:
     folder = path.parent
 
@@ -53,4 +57,52 @@ def write_sample_batch(data: SampleBatch, path: Path) -> None:
     write_hdf5_atlas(data.atlas, atlas_path)
 
 
-ActorIORegistry.add("SampleBatch", readers={".hdf5": read_sample_batch}, writers={".hdf5": write_sample_batch})
+def write_nifti_sample_batch(data: SampleBatch, path: Path) -> None:
+    # Siblings share the stem, so pypeline moves them together with `path`
+    stem = path.name.removesuffix(".nii.gz")
+    sibling = lambda name: path.with_name(f"{stem}_{name}.nii.gz")
+
+    write_nifti(data.tissue.data, data.tissue, path)
+    if isinstance(data.cells, ClearVolume):
+        write_nifti(data.cells.data, data.cells, sibling("cells"))
+    write_nifti(data.atlas.data, data.atlas, sibling("atlas"))
+    write_nifti(data.atlas.hemisphere, data.atlas, sibling("hemisphere"))
+
+
+ActorIORegistry.add(
+    "SampleBatch",
+    readers={".hdf5": read_sample_batch},
+    writers={".hdf5": write_sample_batch, ".gz": write_nifti_sample_batch},
+)
+
+
+# ──────────────────────────────────────────────────────
+# 1.1 Subsection: Helper Functions
+# ──────────────────────────────────────────────────────
+def write_nifti(array: NDArray, frame: ClearData, path: Path) -> None:
+    """Save `array` placed in space by the resolution, unit and orientation of `frame`."""
+    image = nib.Nifti1Image(nifti_dtype(array), affine(frame))
+    nib.save(image, path)
+
+def affine(frame: ClearData) -> NDArray:
+    affine = np.diag([0.0, 0.0, 0.0, 1.0])
+    for axis, (letter, res, unit) in enumerate(
+        zip(frame.orientation, frame.resolution, frame.unit)
+    ):
+        world, sign = WORLD_AXIS[letter]
+        affine[world, axis] = sign * res * TO_MM[unit]
+    return affine
+
+
+def nifti_dtype(array: NDArray) -> NDArray:
+    # Viewers handle int64/float64 poorly, so shrink to the smallest exact type
+    if array.dtype == np.bool_:
+        return array.astype(np.uint8)
+    if array.dtype == np.float64:
+        return array.astype(np.float32)
+    if np.issubdtype(array.dtype, np.integer) and array.size:
+        smallest = np.result_type(
+            np.min_scalar_type(array.min()), np.min_scalar_type(array.max())
+        )
+        return array.astype(smallest)
+    return array
