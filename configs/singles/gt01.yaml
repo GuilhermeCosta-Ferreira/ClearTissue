@@ -23,6 +23,18 @@ steps:
     start_slice: 34
     end_slice: 815
 
+  - name: untwist
+    tissue_registrator_params:
+      MetricConfig:
+        histogram_bins: 50
+      OptimizerConfig:
+        iterations: 500
+        convergence_minimum_value: 1.0e-8
+        convergence_window_size: 30
+    cell_registrator_params:
+      InterpolationConfig:
+        resampling: nearest
+
 # ================================================================
 # 2. Section: OUTPUT
 # ================================================================
