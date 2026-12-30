@@ -4,8 +4,8 @@
 import numpy as np
 
 from numpy.typing import NDArray
-from scipy.ndimage import map_coordinates
 from pypeline import Step, StepRegistry
+from scipy.ndimage import map_coordinates
 from dataclasses import dataclass, replace
 
 from ..actors import SampleBatch, ClearVolume
@@ -23,6 +23,7 @@ class Stretch(Step[SampleBatch, SampleBatch]):
         # 1. Both volumes follow the tissue's centerline so cells stay on its grid
         centers = get_centerline(data.tissue.data)
         directions = smooth_derivative(centers, self.smooth_window_size)
+        centers, directions = even_spacing(centers, directions)
 
         tissue = stretch(data.tissue.data, centers, directions)
         cells = stretch(data.cells.data, centers, directions)
@@ -82,6 +83,21 @@ def smooth_derivative(centers: NDArray, window: int) -> NDArray:
     return direction
 
 
+def even_spacing(centers: NDArray, directions: NDArray) -> tuple[NDArray, NDArray]:
+    """Resample the centerline to one point per voxel of length along it."""
+    # 1. One cut per image slice skips cord in the bends, so cut by distance instead
+    distance = np.concatenate(
+        ([0.0], np.cumsum(np.linalg.norm(directions[1:], axis=1)))
+    )
+    even = np.arange(0.0, distance[-1], 1.0)
+
+    # 2. Interpolates every coordinate at those distances
+    def resample(values: NDArray) -> NDArray:
+        return np.column_stack([np.interp(even, distance, c) for c in values.T])
+
+    return resample(centers), resample(directions)
+
+
 def stretch(volume: NDArray, centers: NDArray, directions: NDArray) -> NDArray:
     """Resample every slice on the plane perpendicular to the centerline."""
     _, height, width = volume.shape
@@ -89,7 +105,7 @@ def stretch(volume: NDArray, centers: NDArray, directions: NDArray) -> NDArray:
         np.arange(width) - (width - 1) / 2, np.arange(height) - (height - 1) / 2
     )
 
-    stretched = np.zeros_like(volume)
+    stretched = np.zeros((len(centers), height, width), dtype=volume.dtype)
     for sl, (center, direction) in enumerate(zip(centers, directions)):
         u, v = plane_basis(direction)
         coords = center[:, None, None] + u[:, None, None] * U + v[:, None, None] * V
