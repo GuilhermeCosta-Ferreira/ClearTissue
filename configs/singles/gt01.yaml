@@ -17,6 +17,7 @@ input:
 steps:
   - name: regularize
   - name: orient
+  - name: stretch
 
 
 # ================================================================
@@ -30,3 +31,7 @@ output:
   save_points:
     - after: regularize
       subdir: regularize
+    - after: orient
+      subdir: orient
+    - after: stretch
+      subdir: stretch

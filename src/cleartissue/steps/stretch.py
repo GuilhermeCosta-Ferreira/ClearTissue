@@ -17,7 +17,7 @@ from ..actors import SampleBatch, ClearVolume
 @StepRegistry.register("stretch")
 @dataclass
 class Stretch(Step[SampleBatch, SampleBatch]):
-    smooth_window_size: int
+    smooth_window_size: int = 25
 
     def run(self, data: SampleBatch) -> SampleBatch:
         # 1. Both volumes follow the tissue's centerline so cells stay on its grid
