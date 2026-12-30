@@ -55,3 +55,11 @@ output:
       subdir: stretch
     - after: clean_debris
       subdir: clean_debris
+    - after: trim_tips
+      subdir: trim_tips
+    - after: untwist
+      subdir: untwist
+    - after: rotate
+      subdir: rotate
+    - after: trim_empty
+      subdir: trim_empty
