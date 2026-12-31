@@ -24,6 +24,7 @@ def read_hdf5_atlas(path: Path) -> Atlas:
             data=np.asarray(f["data"]),
             hemisphere=np.asarray(f["hemisphere"]),
             tissue_template=np.asarray(f["tissue_template"]),
+            confidence=np.asarray(f["confidence"]) if "confidence" in f else None,
             look_up=pd.read_json(StringIO(look_up), orient="records"),
             resolution=tuple(json.loads(f.attrs["resolution"])),  # type: ignore
             unit=tuple(json.loads(f.attrs["unit"])),  # type: ignore
@@ -53,6 +54,14 @@ def write_hdf5_atlas(data: Atlas, path: Path) -> None:
             compression="gzip",
             compression_opts=4,
         )
+
+        if data.confidence is not None:
+            f.create_dataset(
+                "confidence",
+                data=data.confidence,
+                compression="gzip",
+                compression_opts=4,
+            )
 
         look_up_json = data.look_up.to_json(orient="records")
 

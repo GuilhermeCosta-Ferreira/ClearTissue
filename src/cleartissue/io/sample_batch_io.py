@@ -77,6 +77,8 @@ def write_nifti_sample_batch(data: SampleBatch, path: Path) -> None:
         write_nifti(data.cells.data, data.cells, sibling("cells"))
     write_nifti(data.atlas.data, data.atlas, sibling("atlas"))
     write_nifti(data.atlas.hemisphere, data.atlas, sibling("hemisphere"))
+    if data.atlas.confidence is not None:
+        write_nifti(data.atlas.confidence, data.atlas, sibling("confidence"))
 
 
 ActorIORegistry.add(

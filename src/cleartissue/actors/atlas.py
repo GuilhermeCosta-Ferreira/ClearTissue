@@ -12,7 +12,6 @@ from brainglobe_atlasapi.atlas_name import AtlasName
 from .clear_data import ClearData
 
 
-
 # ================================================================
 # 1. Section: Functions
 # ================================================================
@@ -21,6 +20,7 @@ class Atlas(ClearData):
     hemisphere: NDArray
     look_up: pd.DataFrame
     tissue_template: NDArray
+    confidence: NDArray | None = None
 
     @classmethod
     def from_name(
@@ -31,11 +31,11 @@ class Atlas(ClearData):
         atlas = BrainGlobeAtlas(name)
 
         return cls(
-            data = atlas.annotation,
-            hemisphere = atlas.hemispheres,
-            look_up = atlas.lookup_df,
-            tissue_template = atlas.reference,
-            resolution = atlas.resolution,
-            unit = unit,
-            orientation = atlas.orientation,
+            data=atlas.annotation,
+            hemisphere=atlas.hemispheres,
+            look_up=atlas.lookup_df,
+            tissue_template=atlas.reference,
+            resolution=atlas.resolution,
+            unit=unit,
+            orientation=atlas.orientation,
         )
