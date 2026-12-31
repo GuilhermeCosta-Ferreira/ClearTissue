@@ -98,13 +98,13 @@ def write_nifti(array: NDArray, frame: ClearData, path: Path) -> None:
 
 
 def affine(frame: ClearData) -> NDArray:
-    affine = np.diag([0.0, 0.0, 0.0, 1.0])
+    matrix = np.diag([0.0, 0.0, 0.0, 1.0])
     for axis, (letter, res, unit) in enumerate(
         zip(frame.orientation, frame.resolution, frame.unit)
     ):
         world, sign = WORLD_AXIS[letter]
-        affine[world, axis] = sign * res * TO_MM[unit]
-    return affine
+        matrix[world, axis] = sign * res * TO_MM[unit]
+    return matrix
 
 
 def nifti_dtype(array: NDArray) -> NDArray:

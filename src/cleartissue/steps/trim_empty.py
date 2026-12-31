@@ -5,10 +5,10 @@ import numpy as np
 
 from numpy.typing import NDArray
 from pypeline import Step, StepRegistry
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from ..actors import SampleBatch
-from .utils import require_cell_volume
+from .utils import with_volumes, require_cell_volume
 
 
 # ================================================================
@@ -20,11 +20,7 @@ class TrimEmpty(Step[SampleBatch, SampleBatch]):
     def run(self, data: SampleBatch) -> SampleBatch:
         # Box found on the tissue only, so cells stay on its grid; atlas untouched
         box = bounding_box(data.tissue.data)
-        return replace(
-            data,
-            tissue=replace(data.tissue, data=data.tissue.data[box]),
-            cells=replace(data.cells, data=data.cells.data[box]),
-        )
+        return with_volumes(data, data.tissue.data[box], data.cells.data[box])
 
     def validate_input(self, data: SampleBatch) -> None:
         require_cell_volume(data)

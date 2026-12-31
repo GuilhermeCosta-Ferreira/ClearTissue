@@ -7,11 +7,11 @@ import matplotlib.pyplot as plt
 from numpy.typing import NDArray
 from scipy.ndimage import rotate
 from pypeline import Step, StepRegistry
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from matplotlib.backend_bases import Event, MouseEvent
 
 from ..actors import SampleBatch
-from .utils import require_cell_volume
+from .utils import with_volumes, require_cell_volume
 
 
 # ================================================================
@@ -28,11 +28,7 @@ class Rotate(Step[SampleBatch, SampleBatch]):
         # 2. Never blend the cells: blending smears one cell over 3 or 4 voxels
         tissue = rotate_slices(data.tissue.data, angle, order=1)
         cells = rotate_slices(data.cells.data, angle, order=0)
-        return replace(
-            data,
-            tissue=replace(data.tissue, data=tissue),
-            cells=replace(data.cells, data=cells),
-        )
+        return with_volumes(data, tissue, cells)
 
     def validate_input(self, data: SampleBatch) -> None:
         require_cell_volume(data)

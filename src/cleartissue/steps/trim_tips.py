@@ -5,12 +5,14 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from numpy.typing import NDArray
+from matplotlib.axes import Axes
+from matplotlib.lines import Line2D
 from pypeline import Step, StepRegistry
 from matplotlib.widgets import RangeSlider
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from ..actors import SampleBatch
-from .utils import require_cell_volume
+from .utils import with_volumes, require_cell_volume
 
 
 # ================================================================
@@ -32,11 +34,7 @@ class TrimTips(Step[SampleBatch, SampleBatch]):
 
         # 2. Same crop for both so cells stay on the tissue grid; atlas untouched
         keep = slice(start, end)
-        return replace(
-            data,
-            tissue=replace(data.tissue, data=data.tissue.data[keep]),
-            cells=replace(data.cells, data=data.cells.data[keep]),
-        )
+        return with_volumes(data, data.tissue.data[keep], data.cells.data[keep])
 
     def validate_input(self, data: SampleBatch) -> None:
         require_cell_volume(data)
@@ -67,12 +65,11 @@ def choose_range(
     axes["T"].set_title("Set the first and last slice to keep, then close")
 
     # 1. Two side views with the slices along x, with a red line at each end
-    lines = []
-    for name, axis in (("T", 1), ("S", 2)):
-        side = np.nanmax(volume, axis=axis).T
-        axes[name].imshow(side, cmap="gray", aspect="auto", vmin=0, vmax=vmax)
-        lines += [axes[name].axvline(x, color="red") for x in chosen]
-        axes[name].set_xlim(-0.5, n - 0.5)
+    lines = [
+        line
+        for name, axis in (("T", 1), ("S", 2))
+        for line in side_view(axes[name], volume, axis, chosen, vmax)
+    ]
 
     # 2. The axial cut at each end: the first and the last slice that are kept
     cuts = [
@@ -101,3 +98,12 @@ def choose_range(
     update((chosen[0], chosen[1]))
     plt.show(block=True)
     return chosen[0], chosen[1]
+
+
+def side_view(
+    ax: Axes, volume: NDArray, axis: int, ends: list[int], vmax: float
+) -> list[Line2D]:
+    side = np.nanmax(volume, axis=axis).T
+    ax.imshow(side, cmap="gray", aspect="auto", vmin=0, vmax=vmax)
+    ax.set_xlim(-0.5, volume.shape[0] - 0.5)
+    return [ax.axvline(x, color="red") for x in ends]

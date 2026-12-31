@@ -8,11 +8,11 @@ from typing import cast
 from rich.progress import track
 from numpy.typing import NDArray
 from pypeline import Step, StepRegistry
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from ..actors import SampleBatch
 from ..registration import Registrator, RegistrationConfig, RigidRegistration
-from .utils import require_cell_volume, registrator
+from .utils import with_volumes, require_cell_volume, registrator
 
 
 # ================================================================
@@ -43,11 +43,7 @@ class Untwist(Step[SampleBatch, SampleBatch]):
         cells = replay(
             data.cells.data, registrator(RigidRegistration(), cell_config), transforms
         )
-        return replace(
-            data,
-            tissue=replace(data.tissue, data=tissue),
-            cells=replace(data.cells, data=cells),
-        )
+        return with_volumes(data, tissue, cells)
 
     def validate_input(self, data: SampleBatch) -> None:
         require_cell_volume(data)
@@ -59,11 +55,11 @@ class Untwist(Step[SampleBatch, SampleBatch]):
 # 1.1 Subsection: Helper Functions
 # ──────────────────────────────────────────────────────
 def untwist(
-    volume: NDArray, registrator: Registrator, window: int, gap: int, skip: int
+    volume: NDArray, method: Registrator, window: int, gap: int, skip: int
 ) -> tuple[NDArray, dict[int, sitk.Transform]]:
     untwisted = volume.astype(np.float32)
     transforms: dict[int, sitk.Transform] = {}
-    optimizer = registrator.config.optimizer
+    optimizer = method.config.optimizer
 
     # Own bar under pypeline's; transient so it disappears once the step ends
     for sl in track(range(skip, volume.shape[0]), "untwist", transient=True):
@@ -71,7 +67,7 @@ def untwist(
         if fixed is None or np.sum(volume[sl]) <= 10:
             continue
 
-        result = registrator.register(fixed, volume[sl])
+        result = method.register(fixed, volume[sl])
         untwisted[sl] = result.registered_image
         # Kept by slice number, so skipped slices cannot shift the cells' replay
         transforms[sl] = result.transform
@@ -86,12 +82,12 @@ def untwist(
 
 
 def replay(
-    volume: NDArray, registrator: Registrator, transforms: dict[int, sitk.Transform]
+    volume: NDArray, method: Registrator, transforms: dict[int, sitk.Transform]
 ) -> NDArray:
     """Apply per-slice transforms found on the tissue to a volume on the same grid."""
     replayed = volume.astype(np.float32)
     for sl, transform in transforms.items():
-        moved = registrator.apply(volume[sl], replayed[sl], transform, as_array=True)
+        moved = method.apply(volume[sl], replayed[sl], transform, as_array=True)
         replayed[sl] = cast(NDArray, moved)
     return replayed
 

@@ -9,11 +9,11 @@ from scipy.signal import find_peaks
 from matplotlib.widgets import Slider
 from pypeline import Step, StepRegistry
 from cleartissue.types import Direction
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from numpy.lib.stride_tricks import sliding_window_view
 
 from ..actors import SampleBatch
-from .utils import require_cell_volume
+from .utils import with_volumes, require_cell_volume
 
 
 # ================================================================
@@ -33,37 +33,30 @@ class AlignToAtlas(Step[SampleBatch, SampleBatch]):
         tissue_profile = width_profile(data.tissue.data, axis)
         atlas_profile = width_profile(data.atlas.data, axis)
 
-        # 2. Best stretch, then the candidate shifts for it, best first
-        lo, hi = self.stretch_range
-        factors = np.arange(lo, hi + self.stretch_step / 2, self.stretch_step)
-        scores = [
-            correlations(resize(tissue_profile, f), atlas_profile) for f in factors
-        ]
-        best = int(np.argmax([np.nanmax(s) for s in scores]))
-        factor, shifts = float(factors[best]), ranked_peaks(scores[best])
-
-        # 3. Optionally let the user pick another peak; otherwise take the best one
-        shift = shifts[0]
-        if self.plot:
-            best_per_factor = np.array([np.nanmax(s) for s in scores])
-            shift = choose_shift(
-                resize(tissue_profile, factor),
-                atlas_profile,
-                shifts,
-                factors,
-                best_per_factor,
-            )
+        # 2. Stretch and shift where the two profiles match best
+        factor, shift = self.match(tissue_profile, atlas_profile)
         print(f"Align to atlas: stretch {factor:.2f}, shift {shift}")
 
-        # 4. Stretch, then pad so tissue slice i faces atlas slice i
+        # 3. Stretch, then pad so tissue slice i faces atlas slice i
         n_atlas = data.atlas.shape[0]
         tissue = place(stretch_tissue(data.tissue.data, factor), shift, n_atlas)
         cells = place(stretch_cells(data.cells.data, factor), shift, n_atlas)
-        return replace(
-            data,
-            tissue=replace(data.tissue, data=tissue),
-            cells=replace(data.cells, data=cells),
-        )
+        return with_volumes(data, tissue, cells)
+
+    def match(self, tissue: NDArray, atlas: NDArray) -> tuple[float, int]:
+        # 1. Best stretch, then the candidate shifts for it, best first
+        lo, hi = self.stretch_range
+        factors = np.arange(lo, hi + self.stretch_step / 2, self.stretch_step)
+        scores = [correlations(resize(tissue, f), atlas) for f in factors]
+        best_per_factor = np.array([np.nanmax(s) for s in scores])
+        best = int(np.argmax(best_per_factor))
+        factor, shifts = float(factors[best]), ranked_peaks(scores[best])
+
+        # 2. Optionally let the user pick another peak; otherwise take the best one
+        if not self.plot:
+            return factor, shifts[0]
+        stretched = resize(tissue, factor)
+        return factor, choose_shift(stretched, atlas, shifts, factors, best_per_factor)
 
     def validate_input(self, data: SampleBatch) -> None:
         require_cell_volume(data)

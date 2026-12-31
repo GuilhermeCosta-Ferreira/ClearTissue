@@ -10,12 +10,12 @@ from numpy.typing import NDArray
 from scipy.spatial import KDTree
 from pypeline import Step, StepRegistry
 from scipy.ndimage import gaussian_filter
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from concurrent.futures import ProcessPoolExecutor
 
 from ..actors import SampleBatch
 from ..registration import RegistrationConfig
-from .utils import require_cell_volume, registrator, to_image
+from .utils import with_volumes, require_cell_volume, registrator, to_image
 from ..registration.strategies import AffineRegistration, BSplineRegistration
 
 
@@ -60,11 +60,7 @@ class RegisterToAtlas(Step[SampleBatch, SampleBatch]):
             ):
                 out_tissue[sl], out_cells[sl] = result
 
-        return replace(
-            data,
-            tissue=replace(data.tissue, data=out_tissue),
-            cells=replace(data.cells, data=out_cells),
-        )
+        return with_volumes(data, out_tissue, out_cells)
 
     def validate_input(self, data: SampleBatch) -> None:
         require_cell_volume(data)

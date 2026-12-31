@@ -6,10 +6,10 @@ import numpy as np
 from numpy.typing import NDArray
 from pypeline import Step, StepRegistry
 from scipy.ndimage import map_coordinates
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from ..actors import SampleBatch
-from .utils import require_cell_volume
+from .utils import with_volumes, require_cell_volume
 
 
 # ================================================================
@@ -28,11 +28,7 @@ class Stretch(Step[SampleBatch, SampleBatch]):
 
         tissue = stretch(data.tissue.data, centers, directions)
         cells = stretch(data.cells.data, centers, directions)
-        return replace(
-            data,
-            tissue=replace(data.tissue, data=tissue),
-            cells=replace(data.cells, data=cells),
-        )
+        return with_volumes(data, tissue, cells)
 
     def validate_input(self, data: SampleBatch) -> None:
         if self.smooth_window_size % 2 == 0:
