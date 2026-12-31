@@ -21,24 +21,21 @@ steps:
     plot: true
 
   - name: register_to_atlas
-    max_retries: 5
     atlas_affine_registrator_params:
       MetricConfig:
         name: MI
         histogram_bins: 50
       OptimizerConfig:
-        convergence_minimum_value: 1.0e-12
+        convergence_minimum_value: 1.0e-6
         convergence_window_size: 50
         gradient_convergence_tolerance: 1.0e-12
         estimate_learning_rate: 1
-      InterpolationConfig:
-        resampling: nearest
     atlas_warp_registrator_params:
       MetricConfig:
         name: MI
         histogram_bins: 50
       OptimizerConfig:
-        convergence_minimum_value: 1.0e-13
+        convergence_minimum_value: 1.0e-6
         convergence_window_size: 75
         gradient_convergence_tolerance: 1.0e-12
         maximum_number_corrections: 75
@@ -47,6 +44,8 @@ steps:
         registration: linear
       MultipleResolutionConfig:
         enabled: true
+
+  - name: atlas_confidence
 
 # ================================================================
 # 2. Section: OUTPUT
@@ -61,3 +60,5 @@ output:
       subdir: align_to_atlas
     - after: register_to_atlas
       subdir: register_to_atlas
+    - after: atlas_confidence
+      subdir: atlas_confidence
