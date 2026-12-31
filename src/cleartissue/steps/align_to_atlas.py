@@ -28,11 +28,12 @@ class AlignToAtlas(Step[SampleBatch, SampleBatch]):
     plot: bool = False
 
     def run(self, data: SampleBatch) -> SampleBatch:
+        # 1. Width of every slice, through its centre, along the chosen direction
         axis = 0 if self.direction == "horizontal" else 1
         tissue_profile = width_profile(data.tissue.data, axis)
         atlas_profile = width_profile(data.atlas.data, axis)
 
-        # 1. Best stretch, then the candidate shifts for it, best first
+        # 2. Best stretch, then the candidate shifts for it, best first
         lo, hi = self.stretch_range
         factors = np.arange(lo, hi + self.stretch_step / 2, self.stretch_step)
         scores = [
@@ -41,7 +42,7 @@ class AlignToAtlas(Step[SampleBatch, SampleBatch]):
         best = int(np.argmax([np.nanmax(s) for s in scores]))
         factor, shifts = float(factors[best]), ranked_peaks(scores[best])
 
-        # 2. Optionally let the user pick another peak; otherwise take the best one
+        # 3. Optionally let the user pick another peak; otherwise take the best one
         shift = shifts[0]
         if self.plot:
             best_per_factor = np.array([np.nanmax(s) for s in scores])
@@ -54,6 +55,7 @@ class AlignToAtlas(Step[SampleBatch, SampleBatch]):
             )
         print(f"Align to atlas: stretch {factor:.2f}, shift {shift}")
 
+        # 4. Stretch, then pad so tissue slice i faces atlas slice i
         n_atlas = data.atlas.shape[0]
         tissue = place(stretch_tissue(data.tissue.data, factor), shift, n_atlas)
         cells = place(stretch_cells(data.cells.data, factor), shift, n_atlas)
@@ -99,6 +101,7 @@ def resize(profile: NDArray, factor: float) -> NDArray:
 def correlations(tissue: NDArray, atlas: NDArray) -> NDArray:
     if len(tissue) > len(atlas):
         return np.array([np.nan])
+    # Pearson for every shift at once: each row is the atlas window at that shift
     windows = sliding_window_view(atlas, len(tissue))
     t = (tissue - tissue.mean()) / tissue.std()
     w = windows - windows.mean(axis=1, keepdims=True)
@@ -139,6 +142,8 @@ def stretch_cells(volume: NDArray, factor: float) -> NDArray:
         return volume
     n = volume.shape[0]
     m = max(1, round(n * factor))
+    # Each cell moves to its new slice instead of being interpolated, so none is
+    # copied or lost; two cells in one voxel add up
     out = np.zeros((m, *volume.shape[1:]), dtype=np.float32)
     z, row, col = np.nonzero(np.nan_to_num(volume) > 0)
     new_z = np.clip(np.round((z + 0.5) * factor - 0.5).astype(int), 0, m - 1)
@@ -162,6 +167,7 @@ def choose_shift(
     factors: NDArray,
     best_per_factor: NDArray,
 ) -> int:
+    # 1. Right: best correlation reached at each stretch
     fig, (profile_ax, stretch_ax) = plt.subplots(1, 2, figsize=(12, 4))
     plt.subplots_adjust(bottom=0.25)
 
@@ -169,6 +175,7 @@ def choose_shift(
     stretch_ax.set_xlabel("stretch")
     stretch_ax.set_ylabel("best correlation")
 
+    # 2. Left: tissue and atlas profiles at the candidate shift picked on the slider
     chosen = 0
 
     def draw(idx: int) -> None:
@@ -187,6 +194,7 @@ def choose_shift(
         chosen = int(value)
         draw(chosen)
 
+    # 3. The candidate shown when the window closes is the one used
     draw(chosen)
     slider = None
     if len(shifts) > 1:

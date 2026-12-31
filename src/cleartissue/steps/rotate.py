@@ -6,9 +6,9 @@ import matplotlib.pyplot as plt
 
 from numpy.typing import NDArray
 from scipy.ndimage import rotate
-from matplotlib.backend_bases import Event, MouseEvent
 from pypeline import Step, StepRegistry
 from dataclasses import dataclass, replace
+from matplotlib.backend_bases import Event, MouseEvent
 
 from ..actors import SampleBatch
 from .utils import require_cell_volume
@@ -21,10 +21,11 @@ from .utils import require_cell_volume
 @dataclass
 class Rotate(Step[SampleBatch, SampleBatch]):
     def run(self, data: SampleBatch) -> SampleBatch:
+        # 1. PCA gives the tilt; the user picks which of its two flips is up
         tilt = pca_tilt(data.tissue.data > 0, data.atlas.data > 0)
         angle = choose_flip(data.tissue.data, data.atlas.tissue_template, tilt)
 
-        # Never blend the cells: blending smears one cell over 3 or 4 voxels
+        # 2. Never blend the cells: blending smears one cell over 3 or 4 voxels
         tissue = rotate_slices(data.tissue.data, angle, order=1)
         cells = rotate_slices(data.cells.data, angle, order=0)
         return replace(
@@ -47,6 +48,7 @@ def pca_tilt(tissue: NDArray, atlas: NDArray) -> float:
 
 
 def axis_angle(masks: NDArray) -> float:
+    # 1. Long axis of each slice, from the covariance of its voxel positions
     doubled = 0j
     for mask in masks:
         points = np.argwhere(mask)
@@ -54,13 +56,15 @@ def axis_angle(masks: NDArray) -> float:
             continue
         values, vectors = np.linalg.eigh(np.cov(points.T))
         row, col = vectors[:, 1]
-        # An axis has no sign (30° is 210°): average doubled angles, then halve
+
+        # 2. An axis has no sign (30° is 210°): average doubled angles, then halve
         weight = 1 - values[0] / values[1]  # 0 for a round slice, 1 for a line
         doubled += weight * np.exp(2j * np.arctan2(row, col))
     return float(np.degrees(np.angle(doubled)) / 2)
 
 
 def choose_flip(tissue: NDArray, template: NDArray, tilt: float) -> float:
+    # 1. Atlas next to the middle of the cord turned both ways
     options = (tilt, (tilt + 360) % 360 - 180)
     slice_ = middle(np.nan_to_num(tissue))
 
@@ -73,6 +77,7 @@ def choose_flip(tissue: NDArray, template: NDArray, tilt: float) -> float:
     for ax in axes:
         ax.axis("off")
 
+    # 2. A click on one of the two closes the window and picks it
     chosen: list[float] = []
 
     def on_click(event: Event) -> None:
