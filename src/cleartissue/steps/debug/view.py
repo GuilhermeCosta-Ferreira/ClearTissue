@@ -4,11 +4,12 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
+from numpy.typing import NDArray
 from dataclasses import dataclass
 from matplotlib.widgets import Slider
-from matplotlib.colors import ListedColormap
-from numpy.typing import NDArray
 from pypeline import Step, StepRegistry
+from matplotlib.colors import ListedColormap
+from matplotlib.collections import LineCollection
 
 from ...actors import SampleBatch, ClearVolume
 
@@ -32,17 +33,17 @@ class View(Step[SampleBatch, SampleBatch]):
             else np.zeros_like(volume)
         )
         dots = lambda sl: np.ma.masked_less_equal(cells[sl], 0)
-        borders = lambda sl: np.ma.masked_equal(outline(data.atlas.data[sl]), 0)
 
         fig, ax = plt.subplots()
         image = ax.imshow(volume[0], cmap="gray", vmin=0, vmax=vmax)
         overlay = ax.imshow(dots(0), cmap=ListedColormap(["red"]), interpolation="none")
-        # Region borders of the atlas segmentation, drawn last so they sit on top
+        # Region borders as lines between pixels, thinner than a pixel; drawn last
         edges = None
         if self.atlas_outline:
-            edges = ax.imshow(
-                borders(0), cmap=ListedColormap(["cyan"]), interpolation="none"
+            edges = LineCollection(
+                outline(data.atlas.data[0]), colors="cyan", linewidths=0.5
             )
+            ax.add_collection(edges)
         slider_ax = fig.add_axes((0.15, 0.02, 0.7, 0.03))
         slider = Slider(
             slider_ax, "slice", 0, volume.shape[0] - 1, valinit=0, valstep=1
@@ -52,7 +53,7 @@ class View(Step[SampleBatch, SampleBatch]):
             image.set_data(volume[int(sl)])
             overlay.set_data(dots(int(sl)))
             if edges is not None:
-                edges.set_data(borders(int(sl)))
+                edges.set_segments(outline(data.atlas.data[int(sl)]))
 
         slider.on_changed(show)
 
@@ -74,9 +75,13 @@ class View(Step[SampleBatch, SampleBatch]):
 # ──────────────────────────────────────────────────────
 # 1.1 Subsection: Helper Functions
 # ──────────────────────────────────────────────────────
-def outline(labels: NDArray) -> NDArray:
-    """Pixels where the label changes from a neighbour, including the outer border."""
-    edge = np.zeros(labels.shape, dtype=bool)
-    edge[1:] |= labels[1:] != labels[:-1]
-    edge[:, 1:] |= labels[:, 1:] != labels[:, :-1]
-    return edge
+def outline(labels: NDArray) -> list[NDArray]:
+    """Pixel edges where the label changes, each a `(2, 2)` segment of `(x, y)` ends."""
+    # Label differs from the pixel above: a horizontal edge on top of the pixel
+    rows, cols = np.nonzero(labels[1:] != labels[:-1])
+    horizontal = [((c - 0.5, r + 0.5), (c + 0.5, r + 0.5)) for r, c in zip(rows, cols)]
+
+    # Label differs from the pixel to the left: a vertical edge on its left side
+    rows, cols = np.nonzero(labels[:, 1:] != labels[:, :-1])
+    vertical = [((c + 0.5, r - 0.5), (c + 0.5, r + 0.5)) for r, c in zip(rows, cols)]
+    return [np.array(segment, dtype=float) for segment in horizontal + vertical]
