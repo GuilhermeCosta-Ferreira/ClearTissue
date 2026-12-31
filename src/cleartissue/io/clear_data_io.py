@@ -28,6 +28,7 @@ def read_hdf5(path: Path) -> ClearData:
         orientation=orientation,
     )
 
+
 def write_hdf5(data: ClearData, path: Path) -> None:
     with h5py.File(path, "w") as f:
         f.create_dataset(

@@ -14,7 +14,6 @@ from .config import (
 _UNSET = object()
 
 
-
 # ================================================================
 # 1. Section: Functions
 # ================================================================
@@ -36,8 +35,12 @@ class RegistrationConfig:
             transform_center=data.get("transform_center", 1),
             metric=MetricConfig.from_dict(data.get("MetricConfig", {})),
             optimizer=OptimizerConfig.from_dict(data.get("OptimizerConfig", {})),
-            interpolator=InterpolationConfig.from_dict(data.get("InterpolationConfig", {})),
-            multiple_res=MultipleResolutionConfig.from_dict(data.get("MultipleResolutionConfig", {})),
+            interpolator=InterpolationConfig.from_dict(
+                data.get("InterpolationConfig", {})
+            ),
+            multiple_res=MultipleResolutionConfig.from_dict(
+                data.get("MultipleResolutionConfig", {})
+            ),
         )
 
     def copy_with(
@@ -61,14 +64,10 @@ class RegistrationConfig:
             metric=self.metric if metric is _UNSET else metric,
             optimizer=self.optimizer if optimizer is _UNSET else optimizer,
             interpolator=(
-                self.interpolator
-                if interpolator is _UNSET
-                else interpolator
+                self.interpolator if interpolator is _UNSET else interpolator
             ),
             multiple_res=(
-                self.multiple_res
-                if multiple_res is _UNSET
-                else multiple_res
+                self.multiple_res if multiple_res is _UNSET else multiple_res
             ),
         )
 

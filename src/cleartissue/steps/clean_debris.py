@@ -35,8 +35,7 @@ class CleanDebris(Step[SampleBatch, SampleBatch]):
 
         return replace(data, tissue=cleaned_tissue)
 
-    def validate_input(self, data: SampleBatch) -> None:
-        ...
+    def validate_input(self, data: SampleBatch) -> None: ...
 
     def validate_output(self, output: SampleBatch) -> None: ...
 

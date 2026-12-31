@@ -19,6 +19,6 @@ class ClearPoints(ClearData):
 
         estimated_shape = []
         for axis in range(nr_axis):
-            estimated_shape.append(np.max(self.data[:,axis]))
+            estimated_shape.append(np.max(self.data[:, axis]))
 
         return tuple(estimated_shape)

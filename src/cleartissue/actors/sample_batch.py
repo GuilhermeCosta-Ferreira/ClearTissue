@@ -8,7 +8,6 @@ from .clear_volume import ClearVolume
 from .clear_points import ClearPoints
 
 
-
 # ================================================================
 # 1. Section: Functions
 # ================================================================

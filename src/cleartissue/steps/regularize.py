@@ -68,7 +68,9 @@ class Regularize(Step[SampleBatch, SampleBatch]):
             )
 
         if type(data.cells) is not ClearPoints:
-            raise TypeError("This step needs to be applied before any conversion of points")
+            raise TypeError(
+                "This step needs to be applied before any conversion of points"
+            )
 
     def validate_output(self, output: SampleBatch) -> None: ...
 
