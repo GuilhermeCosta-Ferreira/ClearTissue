@@ -11,6 +11,7 @@ from io import StringIO
 from pathlib import Path
 
 from ..actors import Atlas
+from .clear_data_io import write_hdf5
 
 
 # ================================================================
@@ -33,46 +34,20 @@ def read_hdf5_atlas(path: Path) -> Atlas:
 
 
 def write_hdf5_atlas(data: Atlas, path: Path) -> None:
-    with h5py.File(path, "w") as f:
-        f.create_dataset(
-            "data",
-            data=data.data,
-            compression="gzip",
-            compression_opts=4,
-        )
+    # 1. Data and frame as for any ClearData, then the atlas extras next to them
+    write_hdf5(data, path)
+    extras = {"hemisphere": data.hemisphere, "tissue_template": data.tissue_template}
+    if data.confidence is not None:
+        extras["confidence"] = data.confidence
 
-        f.create_dataset(
-            "hemisphere",
-            data=data.hemisphere,
-            compression="gzip",
-            compression_opts=4,
-        )
+    with h5py.File(path, "a") as f:
+        for name, array in extras.items():
+            f.create_dataset(name, data=array, compression="gzip", compression_opts=4)
 
-        f.create_dataset(
-            "tissue_template",
-            data=data.tissue_template,
-            compression="gzip",
-            compression_opts=4,
-        )
-
-        if data.confidence is not None:
-            f.create_dataset(
-                "confidence",
-                data=data.confidence,
-                compression="gzip",
-                compression_opts=4,
-            )
-
-        look_up_json = data.look_up.to_json(orient="records")
-
+        # 2. The look-up table as JSON records
         f.create_dataset(
             "look_up",
-            data=look_up_json,
+            data=data.look_up.to_json(orient="records"),
             dtype=h5py.string_dtype(encoding="utf-8"),
         )
-
-        f.attrs["resolution"] = json.dumps(data.resolution)
-        f.attrs["unit"] = json.dumps(data.unit)
-        f.attrs["orientation"] = data.orientation
-        f.attrs["class_name"] = data.__class__.__name__
         f.attrs["look_up_format"] = "json_records"
