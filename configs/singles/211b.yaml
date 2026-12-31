@@ -1,0 +1,100 @@
+# ================================================================
+# 0. Section: SETTINGS
+# ================================================================
+global:
+  pipeline_name: full_run_211B
+  check_scope: true
+
+input:
+  load_as: {".hdf5": "SampleBatch"}
+  sources:
+    - path: data/211B
+
+
+# ================================================================
+# 1. Section: PIPELINE
+# ================================================================
+steps:
+  - name: regularize
+  - name: orient
+  - name: stretch
+  - name: clean_debris
+  - name: trim_tips
+
+  - name: untwist
+    tissue_registrator_params:
+      MetricConfig:
+        histogram_bins: 50
+      OptimizerConfig:
+        iterations: 500
+        convergence_minimum_value: 1.0e-8
+        convergence_window_size: 30
+    cell_registrator_params:
+      InterpolationConfig:
+        resampling: nearest
+
+  - name: rotate
+  - name: trim_empty
+
+  - name: align_to_atlas
+    stretch_range: [0.85, 1.15]
+    plot: true
+
+  - name: register_to_atlas
+    atlas_affine_registrator_params:
+      MetricConfig:
+        name: MI
+        histogram_bins: 50
+      OptimizerConfig:
+        convergence_minimum_value: 1.0e-6
+        convergence_window_size: 50
+        gradient_convergence_tolerance: 1.0e-12
+        estimate_learning_rate: 1
+    atlas_warp_registrator_params:
+      MetricConfig:
+        name: MI
+        histogram_bins: 50
+      OptimizerConfig:
+        convergence_minimum_value: 1.0e-6
+        convergence_window_size: 75
+        gradient_convergence_tolerance: 1.0e-12
+        maximum_number_corrections: 75
+        estimate_learning_rate: 1
+      InterpolationConfig:
+        registration: linear
+      MultipleResolutionConfig:
+        enabled: true
+
+  - name: atlas_confidence
+
+# ================================================================
+# 2. Section: OUTPUT
+# ================================================================
+output:
+  out_dir: data/211B/pipeline
+  fmts: {".hdf5": "SampleBatch"}
+  save_all_intermediates: false
+  report: false
+  save_points:
+    - after: regularize
+      subdir: regularize
+    - after: orient
+      subdir: orient
+    - after: stretch
+      subdir: stretch
+    - after: clean_debris
+      subdir: clean_debris
+    - after: trim_tips
+      subdir: trim_tips
+    - after: untwist
+      subdir: untwist
+    - after: rotate
+      subdir: rotate
+    - after: trim_empty
+      subdir: trim_empty
+    - after: align_to_atlas
+      subdir: align_to_atlas
+    - after: register_to_atlas
+      subdir: register_to_atlas
+    - after: atlas_confidence
+      subdir: atlas_confidence
