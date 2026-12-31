@@ -7,7 +7,6 @@ from dataclasses import dataclass, field, replace
 _UNSET = object()
 
 
-
 # ================================================================
 # 1. Section: Functions
 # ================================================================
@@ -48,8 +47,6 @@ class MetricConfig:
         )
 
 
-
-
 @dataclass
 class OptimizerConfig:  # pylint: disable=too-many-instance-attributes
     name: str = "GD"
@@ -76,7 +73,9 @@ class OptimizerConfig:  # pylint: disable=too-many-instance-attributes
             learning_rate=data.get("learning_rate", 0.01),
             convergence_minimum_value=data.get("convergence_minimum_value", 1e-5),
             convergence_window_size=data.get("convergence_window_size", 10),
-            gradient_convergence_tolerance=data.get("gradient_convergence_tolerance", 1e-8),
+            gradient_convergence_tolerance=data.get(
+                "gradient_convergence_tolerance", 1e-8
+            ),
             maximum_number_corrections=data.get("maximum_number_corrections", 5),
             estimate_learning_rate=data.get("estimate_learning_rate", 2),
             max_step_size_physical_units=data.get("max_step_size_physical_units", 1.0),
@@ -111,9 +110,7 @@ class OptimizerConfig:  # pylint: disable=too-many-instance-attributes
             self,
             name=self.name if name is _UNSET else cast(str, name),
             iterations=(
-                self.iterations
-                if iterations is _UNSET
-                else cast(int, iterations)
+                self.iterations if iterations is _UNSET else cast(int, iterations)
             ),
             learning_rate=(
                 self.learning_rate
@@ -150,20 +147,14 @@ class OptimizerConfig:  # pylint: disable=too-many-instance-attributes
                 if max_step_size_physical_units is _UNSET
                 else cast(float, max_step_size_physical_units)
             ),
-            grid_size=(
-                self.grid_size
-                if grid_size is _UNSET
-                else cast(int, grid_size)
-            ),
+            grid_size=(self.grid_size if grid_size is _UNSET else cast(int, grid_size)),
             constrains=(
                 list(self.constrains)
                 if constrains is _UNSET
                 else list(cast(list[Any], constrains))
             ),
             scales=(
-                list(self.scales)
-                if scales is _UNSET
-                else list(cast(list[Any], scales))
+                list(self.scales) if scales is _UNSET else list(cast(list[Any], scales))
             ),
             initial_angle=(
                 self.initial_angle
@@ -181,7 +172,6 @@ class OptimizerConfig:  # pylint: disable=too-many-instance-attributes
                 else cast(tuple[float, ...] | None, initial_parameters)
             ),
         )
-
 
 
 @dataclass
@@ -205,17 +195,10 @@ class InterpolationConfig:
         return replace(
             self,
             registration=(
-                self.registration
-                if registration is _UNSET
-                else registration
+                self.registration if registration is _UNSET else registration
             ),
-            resampling=(
-                self.resampling
-                if resampling is _UNSET
-                else resampling
-            ),
+            resampling=(self.resampling if resampling is _UNSET else resampling),
         )
-
 
 
 @dataclass
@@ -241,15 +224,9 @@ class MultipleResolutionConfig:
     ) -> Self:
         return replace(
             self,
-            enabled=(
-                self.enabled
-                if enabled is _UNSET
-                else enabled
-            ),
+            enabled=(self.enabled if enabled is _UNSET else enabled),
             shrink_factors=(
-                self.shrink_factors
-                if shrink_factors is _UNSET
-                else shrink_factors
+                self.shrink_factors if shrink_factors is _UNSET else shrink_factors
             ),
             smoothing_sigmas=(
                 self.smoothing_sigmas

@@ -1,0 +1,29 @@
+# ================================================================
+# 0. Section: SETTINGS
+# ================================================================
+global:
+  pipeline_name: view
+  check_scope: true
+
+input:
+  load_as: {".hdf5": "SampleBatch"}
+  sources:
+    - path: data/GT01/pipeline/register_to_atlas/sc_sample_tissue.hdf5
+
+
+# ================================================================
+# 1. Section: PIPELINE
+# ================================================================
+steps:
+  - name: view
+    atlas_outline: True
+
+# ================================================================
+# 2. Section: OUTPUT
+# ================================================================
+output:
+  out_dir: data/
+  fmts: {".hdf5": "SampleBatch"}
+  save_all_intermediates: false
+  report: false
+  save_points: []
