@@ -48,8 +48,12 @@ class AlignToAtlas(Step[SampleBatch, SampleBatch]):
         lo, hi = self.stretch_range
         factors = np.arange(lo, hi + self.stretch_step / 2, self.stretch_step)
         scores = [correlations(resize(tissue, f), atlas) for f in factors]
-        best_per_factor = np.array([np.nanmax(s) for s in scores])
-        best = int(np.argmax(best_per_factor))
+        # Factors where the tissue no longer fits in the atlas score NaN; argmax
+        # would pick the first NaN, so they are skipped
+        best_per_factor = np.array(
+            [np.nanmax(s) if np.isfinite(s).any() else np.nan for s in scores]
+        )
+        best = int(np.nanargmax(best_per_factor))
         factor, shifts = float(factors[best]), ranked_peaks(scores[best])
 
         # 2. Optionally let the user pick another peak; otherwise take the best one
