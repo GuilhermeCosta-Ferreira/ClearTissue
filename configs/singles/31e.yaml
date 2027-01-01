@@ -38,7 +38,7 @@ steps:
 
   - name: align_to_atlas
     direction: vertical
-    stretch_range: [0.85, 1.15]
+    stretch_range: [0.5, 1.5]
     plot: true
 
   - name: register_to_atlas
